@@ -46,6 +46,8 @@ fn main() {
 
     save_to_image(&layout_root, &viewport, &filename);
 
+    let display_list = painting::build_display_list(&layout_root);
+
     let sdl = sdl3::init().unwrap();
     let sdl_video = sdl.video().unwrap();
 
@@ -65,6 +67,24 @@ fn main() {
             match event {
                 sdl3::event::Event::Quit { .. } => break 'running,
                 _ => {}
+            }
+        }
+
+        for item in &display_list {
+            match item {
+                painting::DisplayCommand::SolidColor(color, rect) => {
+                    canvas.set_draw_color(sdl3::pixels::Color::RGBA(
+                        color.r, color.g, color.b, color.a,
+                    ));
+                    canvas
+                        .fill_rect(sdl3::render::FRect::new(
+                            rect.x,
+                            rect.y,
+                            rect.width,
+                            rect.height,
+                        ))
+                        .unwrap();
+                }
             }
         }
 
