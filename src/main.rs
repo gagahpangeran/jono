@@ -40,8 +40,6 @@ fn main() {
     let style_root = document.style_tree();
     let layout_root = layout::layout_tree(&style_root, viewport);
 
-    let display_list = painting::build_display_list(&layout_root);
-
     let sdl = sdl3::init().unwrap();
     let sdl_video = sdl.video().unwrap();
 
@@ -64,23 +62,7 @@ fn main() {
             }
         }
 
-        for item in &display_list {
-            match item {
-                painting::DisplayCommand::SolidColor(color, rect) => {
-                    canvas.set_draw_color(sdl3::pixels::Color::RGBA(
-                        color.r, color.g, color.b, color.a,
-                    ));
-                    canvas
-                        .fill_rect(sdl3::render::FRect::new(
-                            rect.x,
-                            rect.y,
-                            rect.width,
-                            rect.height,
-                        ))
-                        .unwrap();
-                }
-            }
-        }
+        painting::paint(&layout_root, &mut canvas);
 
         canvas.present();
 
