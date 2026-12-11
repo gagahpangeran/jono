@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 getopts = "0.2.24"
 image = "0.25.10"
+sdl3 = "0.23.0"
