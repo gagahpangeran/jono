@@ -3,6 +3,7 @@ use std::{
     fs::{self, File},
     io::BufWriter,
     path,
+    time::Duration,
 };
 
 mod css;
@@ -12,6 +13,9 @@ mod layout;
 mod painting;
 mod parser;
 mod style;
+
+const DEFAULT_WIDTH: u32 = 800;
+const DEFAULT_HEIGHT: u32 = 600;
 
 fn main() {
     let mut opts = getopts::Options::new();
@@ -33,14 +37,42 @@ fn main() {
     let filename = str_arg("o", "output/output.png");
 
     let mut viewport: layout::Dimensions = Default::default();
-    viewport.content.width = 800.0;
-    viewport.content.height = 600.0;
+    viewport.content.width = DEFAULT_WIDTH as f32;
+    viewport.content.height = DEFAULT_HEIGHT as f32;
 
     let document = html::parse(html, base_dir);
     let style_root = document.style_tree();
     let layout_root = layout::layout_tree(&style_root, viewport);
 
     save_to_image(&layout_root, &viewport, &filename);
+
+    let sdl = sdl3::init().unwrap();
+    let sdl_video = sdl.video().unwrap();
+
+    let window = sdl_video
+        .window("Jono Browser", DEFAULT_WIDTH, DEFAULT_HEIGHT)
+        .position_centered()
+        .build()
+        .unwrap();
+
+    let mut canvas = window.into_canvas();
+    canvas.set_draw_color(sdl3::pixels::Color::WHITE);
+    canvas.clear();
+
+    let mut event_pump = sdl.event_pump().unwrap();
+    'running: loop {
+        for event in event_pump.poll_iter() {
+            match event {
+                sdl3::event::Event::Quit { .. } => break 'running,
+                _ => {}
+            }
+        }
+
+        canvas.present();
+
+        // 60 fps stuffs
+        ::std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60));
+    }
 }
 
 fn save_to_image(layout: &layout::LayoutBox, viewport: &layout::Dimensions, filename: &str) {
