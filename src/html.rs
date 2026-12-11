@@ -82,6 +82,25 @@ impl Document {
     }
 }
 
+fn is_void_element(tag_name: &str) -> bool {
+    matches!(
+        tag_name,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "source"
+            | "track"
+            | "wbr"
+    )
+}
+
 impl parser::Parser {
     fn parse_name(&mut self) -> String {
         self.consume_while(|c| matches!(c, 'a'..='z' | 'A'..='Z' | '0'..='9'))
@@ -120,6 +139,10 @@ impl parser::Parser {
         let attrs = self.parse_attributes();
         self.expect(">");
 
+        if is_void_element(&tag_name) {
+            return dom::elem(tag_name, attrs, Vec::new());
+        }
+
         let children = self.parse_nodes();
 
         self.expect("</");
@@ -149,6 +172,7 @@ impl parser::Parser {
         let mut attributes = dom::AttrMap::new();
         loop {
             self.consume_whitespace();
+            self.consume_while(|c| c == '/'); // for 'self-closing' tag
             if self.next_char() == '>' {
                 break;
             }
