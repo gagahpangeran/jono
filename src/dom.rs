@@ -43,15 +43,15 @@ pub fn comment(data: String) -> Node {
 }
 
 impl Node {
-    pub fn find_elements(&self, tag: &str) -> Vec<&Node> {
+    pub fn find_elements(&self, tags: &[&str]) -> Vec<&Node> {
         let mut nodes = Vec::new();
 
-        if matches!(&self.node_type, NodeType::Element(e) if e.tag_name == tag) {
+        if matches!(&self.node_type, NodeType::Element(e) if tags.contains(&e.tag_name.as_str())) {
             nodes.push(self);
         }
 
         for child in &self.children {
-            nodes.extend(child.find_elements(tag));
+            nodes.extend(child.find_elements(tags));
         }
 
         nodes

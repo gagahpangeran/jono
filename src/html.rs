@@ -1,6 +1,8 @@
+use std::{fs, path};
+
 use crate::{css, dom, parser, style};
 
-pub fn parse(source: String) -> Document {
+pub fn parse(source: String, base_dir: &path::Path) -> Document {
     let mut nodes = parser::Parser {
         pos: 0,
         input: source,
@@ -14,7 +16,7 @@ pub fn parse(source: String) -> Document {
     };
 
     let mut stylesheets = vec![css::user_agent_stylesheet()];
-    stylesheets.extend(get_author_stylesheets(&root_node));
+    stylesheets.extend(get_author_stylesheets(&root_node, base_dir));
 
     Document {
         root_node,
@@ -22,11 +24,51 @@ pub fn parse(source: String) -> Document {
     }
 }
 
-fn get_author_stylesheets(root: &dom::Node) -> Vec<css::Stylesheet> {
-    root.find_elements("style")
+fn get_author_stylesheets(root: &dom::Node, base_dir: &path::Path) -> Vec<css::Stylesheet> {
+    root.find_elements(&["style", "link"])
         .into_iter()
-        .map(|node| css::parse(node.text_content()))
+        .filter_map(|node| parse_css(node, base_dir))
         .collect()
+}
+
+fn parse_css(node: &dom::Node, base_dir: &path::Path) -> Option<css::Stylesheet> {
+    match &node.node_type {
+        dom::NodeType::Element(elem) => match elem.tag_name.as_str() {
+            "style" => Some(css::parse(node.text_content())),
+            "link" => parse_link_stylesheet(elem, base_dir),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn parse_link_stylesheet(
+    elem: &dom::ElementData,
+    base_dir: &path::Path,
+) -> Option<css::Stylesheet> {
+    let is_stylesheet = elem
+        .attrs
+        .get("rel")
+        .is_some_and(|rel| rel.eq_ignore_ascii_case("stylesheet"));
+
+    if !is_stylesheet {
+        return None;
+    }
+
+    let Some(href) = elem.attrs.get("href") else {
+        return None;
+    };
+
+    let path = base_dir.join(href);
+    let stylesheet = match fs::read_to_string(&path) {
+        Ok(source) => Some(css::parse(source)),
+        Err(err) => {
+            println!("Failed to read stylesheet {}: {err}", path.display());
+            None
+        }
+    };
+
+    stylesheet
 }
 
 pub struct Document {

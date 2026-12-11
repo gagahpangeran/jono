@@ -1,7 +1,8 @@
 use std::{
     env,
-    fs::File,
-    io::{BufWriter, Read},
+    fs::{self, File},
+    io::BufWriter,
+    path,
 };
 
 mod css;
@@ -22,13 +23,18 @@ fn main() {
         matches.opt_str(flag).unwrap_or(default.to_string())
     };
 
-    let html = read_source(str_arg("i", "examples/test.html"));
+    let input = str_arg("i", "examples/test.html");
+    let html = fs::read_to_string(&input).unwrap();
+    let base_dir = path::Path::new(&input)
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| path::Path::new("."));
 
     let mut viewport: layout::Dimensions = Default::default();
     viewport.content.width = 800.0;
     viewport.content.height = 600.0;
 
-    let document = html::parse(html);
+    let document = html::parse(html, base_dir);
     let style_root = document.style_tree();
     let layout_root = layout::layout_tree(&style_root, viewport);
 
@@ -47,17 +53,8 @@ fn main() {
         .is_ok();
 
     if ok {
-        print!("Saved output as {}", filename);
+        println!("Saved output as {}", filename);
     } else {
-        print!("Error saving output as {}", filename);
+        println!("Error saving output as {}", filename);
     }
-}
-
-fn read_source(filename: String) -> String {
-    let mut str = String::new();
-    File::open(filename)
-        .unwrap()
-        .read_to_string(&mut str)
-        .unwrap();
-    str
 }
