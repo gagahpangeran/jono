@@ -38,7 +38,7 @@ fn main() {
 
     let document = html::parse(html, base_dir);
     let style_root = document.style_tree();
-    let layout_root = layout::layout_tree(&style_root, viewport);
+    let mut layout_root = layout::layout_tree(&style_root, viewport);
 
     let sdl = sdl3::init().unwrap();
     let sdl_video = sdl.video().unwrap();
@@ -46,21 +46,31 @@ fn main() {
     let window = sdl_video
         .window("Jono Browser", DEFAULT_WIDTH, DEFAULT_HEIGHT)
         .position_centered()
+        .resizable()
         .build()
         .unwrap();
 
     let mut canvas = window.into_canvas();
-    canvas.set_draw_color(sdl3::pixels::Color::WHITE);
-    canvas.clear();
 
     let mut event_pump = sdl.event_pump().unwrap();
     'running: loop {
         for event in event_pump.poll_iter() {
             match event {
                 sdl3::event::Event::Quit { .. } => break 'running,
+                sdl3::event::Event::Window {
+                    win_event: sdl3::event::WindowEvent::Resized(w, h),
+                    ..
+                } => {
+                    viewport.content.width = w as f32;
+                    viewport.content.height = h as f32;
+                    layout_root = layout::layout_tree(&style_root, viewport);
+                }
                 _ => {}
             }
         }
+
+        canvas.set_draw_color(sdl3::pixels::Color::WHITE);
+        canvas.clear();
 
         painting::paint(&layout_root, &mut canvas);
 
