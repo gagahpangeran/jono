@@ -30,6 +30,8 @@ fn main() {
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| path::Path::new("."));
 
+    let filename = str_arg("o", "output/output.png");
+
     let mut viewport: layout::Dimensions = Default::default();
     viewport.content.width = 800.0;
     viewport.content.height = 600.0;
@@ -38,10 +40,13 @@ fn main() {
     let style_root = document.style_tree();
     let layout_root = layout::layout_tree(&style_root, viewport);
 
-    let filename = str_arg("o", "output/output.png");
+    save_to_image(&layout_root, &viewport, &filename);
+}
+
+fn save_to_image(layout: &layout::LayoutBox, viewport: &layout::Dimensions, filename: &str) {
     let mut file = BufWriter::new(File::create(&filename).unwrap());
 
-    let canvas = painting::paint(&layout_root, viewport.content);
+    let canvas = painting::paint(&layout, viewport.content);
     let (w, h) = (canvas.width as u32, canvas.height as u32);
     let img = image::ImageBuffer::from_fn(w, h, move |x, y| {
         let color = canvas.pixels[(y * w + x) as usize];
